@@ -1,0 +1,10 @@
+---
+# Docker Role - Default Variables
+# Purpose: Define default values for Docker configuration
+# These can be overridden in group_vars/all.yml
+
+# Docker network name for inter-container communication
+docker_network_name: "automation_network"
+
+# Docker service name
+docker_service_name: "docker"

@@ -1,0 +1,86 @@
+---
+# Grafana Role - Tasks
+# Purpose: Deploy Grafana container for monitoring and visualization
+# Grafana provides dashboards and analytics for metrics and logs
+
+# Task 1: Create Grafana directory
+# Why: Stores Docker Compose file and persistent data
+- name: Create Grafana directory
+  file:
+    path: "{{ base_directory }}/grafana"
+    state: directory
+    owner: "{{ project_owner }}"
+    group: "{{ project_owner }}"
+    mode: '0755'
+  become: yes
+  tags:
+    - grafana
+    - directories
+
+# Task 2: Create Grafana data directory
+# Why: Persistent storage for Grafana databases and dashboards
+- name: Create Grafana data directory
+  file:
+    path: "{{ base_directory }}/grafana/data"
+    state: directory
+    owner: "472"  # Grafana container runs as UID 472
+    group: "472"
+    mode: '0755'
+  become: yes
+  tags:
+    - grafana
+    - directories
+
+# Task 3: Deploy Grafana Docker Compose file
+# Why: Defines how Grafana container should be configured and run
+- name: Deploy Grafana Docker Compose configuration
+  template:
+    src: docker-compose-grafana.yml.j2
+    dest: "{{ base_directory }}/grafana/docker-compose.yml"
+    owner: "{{ project_owner }}"
+    group: "{{ project_owner }}"
+    mode: '0644'
+  become: yes
+  tags:
+    - grafana
+    - config
+
+# Task 4: Start Grafana container
+# Why: Launches Grafana using the Docker Compose configuration
+- name: Start Grafana container
+  docker_compose:
+    project_src: "{{ base_directory }}/grafana"
+    state: present
+    pull: yes
+  become: yes
+  tags:
+    - grafana
+    - deploy
+
+# Task 5: Wait for Grafana to be ready
+# Why: Grafana takes time to start up; ensures it's available before continuing
+- name: Wait for Grafana to be ready
+  uri:
+    url: "http://localhost:{{ grafana_exposed_port }}/api/health"
+    status_code: 200
+  register: result
+  until: result.status == 200
+  retries: 30
+  delay: 5
+  tags:
+    - grafana
+    - verify
+
+# Task 6: Display Grafana access information
+# Why: Provides user with connection details
+- name: Display Grafana access information
+  debug:
+    msg:
+      - "Grafana is now running!"
+      - "Direct access: http://localhost:{{ grafana_exposed_port }}"
+      - "Nginx proxy: http://{{ nginx_server_name }}{{ grafana_proxy_path }}"
+      - "Admin username: {{ grafana_admin_user }}"
+      - "Admin password: {{ grafana_admin_password }}"
+  tags:
+    - grafana
+    - info

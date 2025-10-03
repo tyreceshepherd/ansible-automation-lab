@@ -1,0 +1,20 @@
+---
+# Keycloak Role - Default Variables
+# Purpose: Define default values for Keycloak deployment
+
+# Keycloak version
+keycloak_version: "23.0"
+
+# Keycloak ports
+keycloak_http_port: 8080
+keycloak_exposed_port: 8080
+
+# Keycloak admin credentials
+keycloak_admin_user: "admin"
+keycloak_admin_password: "admin123"
+
+# Database vendor (dev-file for development)
+keycloak_db_vendor: "dev-file"
+
+# Nginx proxy path
+keycloak_proxy_path: "/auth"

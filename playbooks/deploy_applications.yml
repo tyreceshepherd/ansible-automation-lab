@@ -1,0 +1,44 @@
+---
+# Applications Deployment Playbook
+# Purpose: Deploy only application containers (Keycloak, Grafana, Semaphore)
+# Prerequisite: Infrastructure must already be deployed
+#
+# Usage: ansible-playbook playbooks/deploy_applications.yml
+
+- name: Deploy Application Containers
+  hosts: local
+  become: yes
+  gather_facts: yes
+  
+  pre_tasks:
+    - name: Verify Docker is installed
+      command: docker --version
+      register: docker_check
+      failed_when: docker_check.rc != 0
+      changed_when: false
+      tags: always
+    
+    - name: Display application deployment info
+      debug:
+        msg:
+          - "Deploying Application Containers"
+          - "Prerequisites verified - Docker is installed"
+      tags: always
+  
+  roles:
+    - role: keycloak
+      tags: keycloak
+    
+    - role: grafana
+      tags: grafana
+    
+    - role: semaphore
+      tags: semaphore
+  
+  post_tasks:
+    - name: Application deployment complete
+      debug:
+        msg:
+          - "All applications deployed successfully"
+          - "Access URLs in your browser"
+      tags: always

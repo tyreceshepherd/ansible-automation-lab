@@ -1,0 +1,101 @@
+---
+# Semaphore Role - Tasks
+# Purpose: Deploy Semaphore (Ansible Web UI) with MySQL database
+# Semaphore provides a web interface to run and manage Ansible playbooks
+
+# Task 1: Create Semaphore directory
+# Why: Stores Docker Compose file and configuration
+- name: Create Semaphore directory
+  file:
+    path: "{{ base_directory }}/semaphore"
+    state: directory
+    owner: "{{ project_owner }}"
+    group: "{{ project_owner }}"
+    mode: '0755'
+  become: yes
+  tags:
+    - semaphore
+    - directories
+
+# Task 2: Create MySQL data directory
+# Why: Persistent storage for Semaphore's database
+- name: Create MySQL data directory for Semaphore
+  file:
+    path: "{{ base_directory }}/semaphore/mysql-data"
+    state: directory
+    owner: "{{ project_owner }}"
+    group: "{{ project_owner }}"
+    mode: '0755'
+  become: yes
+  tags:
+    - semaphore
+    - directories
+
+# Task 3: Deploy Semaphore Docker Compose file
+# Why: Defines both MySQL and Semaphore containers
+- name: Deploy Semaphore Docker Compose configuration
+  template:
+    src: docker-compose-semaphore.yml.j2
+    dest: "{{ base_directory }}/semaphore/docker-compose.yml"
+    owner: "{{ project_owner }}"
+    group: "{{ project_owner }}"
+    mode: '0644'
+  become: yes
+  tags:
+    - semaphore
+    - config
+
+# Task 4: Start Semaphore containers
+# Why: Launches both MySQL and Semaphore using Docker Compose
+- name: Start Semaphore containers
+  docker_compose:
+    project_src: "{{ base_directory }}/semaphore"
+    state: present
+    pull: yes
+  become: yes
+  tags:
+    - semaphore
+    - deploy
+
+# Task 5: Wait for MySQL to be ready
+# Why: Semaphore needs the database before it can start properly
+- name: Wait for MySQL to be ready
+  wait_for:
+    host: localhost
+    port: "{{ semaphore_db_port }}"
+    delay: 5
+    timeout: 60
+  tags:
+    - semaphore
+    - verify
+
+# Task 6: Wait for Semaphore to be ready
+# Why: Semaphore takes time to initialize and connect to database
+- name: Wait for Semaphore to be ready
+  uri:
+    url: "http://localhost:{{ semaphore_exposed_port }}/api/ping"
+    status_code: 200
+  register: result
+  until: result.status == 200
+  retries: 30
+  delay: 10
+  tags:
+    - semaphore
+    - verify
+
+# Task 7: Display Semaphore access information
+# Why: Provides user with connection details
+- name: Display Semaphore access information
+  debug:
+    msg:
+      - "Semaphore is now running!"
+      - "Access URL: http://localhost:{{ semaphore_exposed_port }}"
+      - "Admin username: {{ semaphore_admin_user }}"
+      - "Admin password: {{ semaphore_admin_password }}"
+      - "Admin email: {{ semaphore_admin_email }}"
+      - ""
+      - "IMPORTANT: On first login, you may need to create your admin account."
+      - "Use the credentials above when registering."
+  tags:
+    - semaphore
+    - info

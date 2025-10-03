@@ -1,0 +1,35 @@
+---
+# Infrastructure Deployment Playbook
+# Purpose: Deploy only infrastructure components (common, Docker, Nginx)
+# Use this when you want to set up the base infrastructure without applications
+#
+# Usage: ansible-playbook playbooks/deploy_infrastructure.yml
+
+- name: Deploy Infrastructure Components
+  hosts: local
+  become: yes
+  gather_facts: yes
+  
+  pre_tasks:
+    - name: Display infrastructure deployment info
+      debug:
+        msg:
+          - "Deploying Infrastructure Components Only"
+          - "This includes: Common packages, Docker, and Nginx"
+      tags: always
+  
+  roles:
+    - role: common
+      tags: common
+    
+    - role: docker
+      tags: docker
+    
+    - role: nginx
+      tags: nginx
+  
+  post_tasks:
+    - name: Infrastructure deployment complete
+      debug:
+        msg: "Infrastructure is ready for application deployment"
+      tags: always

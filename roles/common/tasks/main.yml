@@ -1,0 +1,71 @@
+---
+# Common Role - Tasks
+# Purpose: Prepare the system with prerequisites for all other roles
+# This runs first to ensure the environment is ready
+
+# Task 1: Update apt package cache
+# Why: Ensures we're installing the latest versions of packages
+- name: Update apt cache
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600  # Cache valid for 1 hour (prevents repeated updates)
+  become: yes
+  tags:
+    - common
+    - packages
+
+# Task 2: Install essential system packages
+# Why: These are required for Ansible modules and Docker operations
+- name: Install required system packages
+  apt:
+    name:
+      - apt-transport-https  # Allows apt to retrieve packages over HTTPS
+      - ca-certificates       # SSL certificates for secure connections
+      - curl                  # Command-line tool for transferring data
+      - gnupg                 # GNU Privacy Guard for secure communications
+      - lsb-release          # Linux Standard Base release information
+      - software-properties-common  # Manages software repositories
+      - python3              # Python 3 interpreter
+      - python3-pip          # Python package installer
+      - git                  # Version control system
+    state: present
+    update_cache: yes
+  become: yes
+  tags:
+    - common
+    - packages
+
+# Task 3: Install Python packages for Ansible Docker modules
+# Why: Ansible needs these to manage Docker containers
+- name: Install Python Docker library
+  pip:
+    name:
+      - docker               # Docker SDK for Python
+      - docker-compose       # Docker Compose for Python
+    state: present
+  become: yes
+  tags:
+    - common
+    - python
+
+# Task 4: Create base project directory
+# Why: Centralized location for all Docker Compose files and configs
+- name: Create base directory for project
+  file:
+    path: "{{ base_directory }}"
+    state: directory
+    owner: "{{ project_owner }}"
+    group: "{{ project_owner }}"
+    mode: '0755'  # rwxr-xr-x (owner can write, others can read/execute)
+  become: yes
+  tags:
+    - common
+    - directories
+
+# Task 5: Display completion message
+# Why: Provides feedback that the common role completed successfully
+- name: Common role tasks completed
+  debug:
+    msg: "Common prerequisites installed successfully on {{ ansible_hostname }}"
+  tags:
+    - common

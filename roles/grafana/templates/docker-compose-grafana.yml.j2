@@ -1,0 +1,60 @@
+---
+# Docker Compose Configuration for Grafana
+# Purpose: Define Grafana container deployment
+# This file is templated - variables are filled in by Ansible
+
+version: '3.8'
+
+services:
+  grafana:
+    # Grafana container configuration
+    image: grafana/grafana:{{ grafana_version }}
+    container_name: grafana
+    
+    # Environment variables for Grafana configuration
+    environment:
+      # Admin credentials (CHANGE IN PRODUCTION!)
+      GF_SECURITY_ADMIN_USER: {{ grafana_admin_user }}
+      GF_SECURITY_ADMIN_PASSWORD: {{ grafana_admin_password }}
+      
+      # Server settings - allows running behind reverse proxy at /grafana
+      GF_SERVER_ROOT_URL: http://{{ nginx_server_name }}{{ grafana_proxy_path }}
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      
+      # Anonymous access disabled for security
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      
+      # Disable Grafana's built-in analytics/telemetry
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    
+    # Port mapping: host_port:container_port
+    ports:
+      - "{{ grafana_exposed_port }}:{{ grafana_http_port }}"
+    
+    # Volume mapping for persistent data
+    volumes:
+      - {{ base_directory }}/grafana/data:/var/lib/grafana
+    
+    # Network configuration
+    networks:
+      - {{ docker_network_name }}
+    
+    # Restart policy
+    restart: unless-stopped
+    
+    # Run as specific user (Grafana's default UID)
+    user: "472:472"
+    
+    # Health check
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:{{ grafana_http_port }}/api/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+# Network definition
+networks:
+  {{ docker_network_name }}:
+    external: true

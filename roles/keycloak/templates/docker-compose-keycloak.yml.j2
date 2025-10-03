@@ -1,0 +1,56 @@
+---
+# Docker Compose Configuration for Keycloak
+# Purpose: Define Keycloak container deployment
+# This file is templated - variables are filled in by Ansible
+
+version: '3.8'
+
+services:
+  keycloak:
+    # Keycloak container configuration
+    image: quay.io/keycloak/keycloak:{{ keycloak_version }}
+    container_name: keycloak
+    
+    # Environment variables for Keycloak configuration
+    environment:
+      # Admin credentials (CHANGE IN PRODUCTION!)
+      KEYCLOAK_ADMIN: {{ keycloak_admin_user }}
+      KEYCLOAK_ADMIN_PASSWORD: {{ keycloak_admin_password }}
+      
+      # Database configuration (using dev-file for development)
+      KC_DB: {{ keycloak_db_vendor }}
+      
+      # HTTP settings (not using HTTPS for local development)
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME_STRICT_HTTPS: "false"
+      
+      # Proxy settings for Nginx
+      KC_PROXY: edge
+    
+    # Port mapping: host_port:container_port
+    ports:
+      - "{{ keycloak_exposed_port }}:{{ keycloak_http_port }}"
+    
+    # Start command - 'start-dev' is for development mode
+    command: start-dev
+    
+    # Network configuration
+    networks:
+      - {{ docker_network_name }}
+    
+    # Restart policy
+    restart: unless-stopped
+    
+    # Health check
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:{{ keycloak_http_port }}/health/ready || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+# Network definition
+networks:
+  {{ docker_network_name }}:
+    external: true

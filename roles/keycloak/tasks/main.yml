@@ -1,0 +1,72 @@
+---
+# Keycloak Role - Tasks
+# Purpose: Deploy Keycloak container for Identity and Access Management
+# Keycloak provides authentication, SSO, and user management capabilities
+
+# Task 1: Create Keycloak directory
+# Why: Stores Docker Compose file and persistent data
+- name: Create Keycloak directory
+  file:
+    path: "{{ base_directory }}/keycloak"
+    state: directory
+    owner: "{{ project_owner }}"
+    group: "{{ project_owner }}"
+    mode: '0755'
+  become: yes
+  tags:
+    - keycloak
+    - directories
+
+# Task 2: Deploy Keycloak Docker Compose file
+# Why: Defines how Keycloak container should be configured and run
+- name: Deploy Keycloak Docker Compose configuration
+  template:
+    src: docker-compose-keycloak.yml.j2
+    dest: "{{ base_directory }}/keycloak/docker-compose.yml"
+    owner: "{{ project_owner }}"
+    group: "{{ project_owner }}"
+    mode: '0644'
+  become: yes
+  tags:
+    - keycloak
+    - config
+
+# Task 3: Start Keycloak container
+# Why: Launches Keycloak using the Docker Compose configuration
+- name: Start Keycloak container
+  docker_compose:
+    project_src: "{{ base_directory }}/keycloak"
+    state: present
+    pull: yes
+  become: yes
+  tags:
+    - keycloak
+    - deploy
+
+# Task 4: Wait for Keycloak to be ready
+# Why: Keycloak takes time to start up; ensures it's available before continuing
+- name: Wait for Keycloak to be ready
+  uri:
+    url: "http://localhost:{{ keycloak_exposed_port }}/health/ready"
+    status_code: 200
+  register: result
+  until: result.status == 200
+  retries: 30
+  delay: 10
+  tags:
+    - keycloak
+    - verify
+
+# Task 5: Display Keycloak access information
+# Why: Provides user with connection details
+- name: Display Keycloak access information
+  debug:
+    msg:
+      - "Keycloak is now running!"
+      - "Direct access: http://localhost:{{ keycloak_exposed_port }}"
+      - "Nginx proxy: http://{{ nginx_server_name }}{{ keycloak_proxy_path }}"
+      - "Admin username: {{ keycloak_admin_user }}"
+      - "Admin password: {{ keycloak_admin_password }}"
+  tags:
+    - keycloak
+    - info

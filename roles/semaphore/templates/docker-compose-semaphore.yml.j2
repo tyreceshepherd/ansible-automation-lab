@@ -1,0 +1,90 @@
+---
+# Docker Compose Configuration for Semaphore
+# Purpose: Define Semaphore and MySQL containers
+# This is a multi-container setup with database dependency
+
+version: '3.8'
+
+services:
+  # MySQL Database for Semaphore
+  semaphore-db:
+    image: mysql:8.0
+    container_name: semaphore-mysql
+    
+    # Environment variables for MySQL
+    environment:
+      MYSQL_ROOT_PASSWORD: {{ semaphore_db_password }}
+      MYSQL_DATABASE: {{ semaphore_db_name }}
+      MYSQL_USER: {{ semaphore_db_user }}
+      MYSQL_PASSWORD: {{ semaphore_db_password }}
+    
+    # Volume for persistent database storage
+    volumes:
+      - {{ base_directory }}/semaphore/mysql-data:/var/lib/mysql
+    
+    # Network configuration
+    networks:
+      - {{ docker_network_name }}
+    
+    # Restart policy
+    restart: unless-stopped
+    
+    # Health check
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p{{ semaphore_db_password }}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Semaphore Web UI
+  semaphore:
+    image: semaphoreui/semaphore:{{ semaphore_version }}
+    container_name: semaphore
+    
+    # Environment variables for Semaphore
+    environment:
+      # Database connection settings
+      SEMAPHORE_DB_DIALECT: {{ semaphore_db_dialect }}
+      SEMAPHORE_DB_HOST: {{ semaphore_db_host }}
+      SEMAPHORE_DB_PORT: "{{ semaphore_db_port }}"
+      SEMAPHORE_DB_USER: {{ semaphore_db_user }}
+      SEMAPHORE_DB_PASS: {{ semaphore_db_password }}
+      SEMAPHORE_DB: {{ semaphore_db_name }}
+      
+      # Admin user configuration
+      SEMAPHORE_ADMIN_USERNAME: {{ semaphore_admin_user }}
+      SEMAPHORE_ADMIN_PASSWORD: {{ semaphore_admin_password }}
+      SEMAPHORE_ADMIN_EMAIL: {{ semaphore_admin_email }}
+      SEMAPHORE_ADMIN_NAME: "Administrator"
+      
+      # Access configuration
+      SEMAPHORE_ACCESS_KEY_ENCRYPTION: "gs72mPntFATGJs9qK0pQ0rKtfidlexiMjYCH9gWKhTU="
+      SEMAPHORE_ADMIN: "admin"
+      
+      # Web server settings
+      SEMAPHORE_WEB_ROOT: "http://localhost:{{ semaphore_exposed_port }}"
+    
+    # Port mapping
+    ports:
+      - "{{ semaphore_exposed_port }}:{{ semaphore_http_port }}"
+    
+    # Depends on MySQL being healthy
+    depends_on:
+      semaphore-db:
+        condition: service_healthy
+    
+    # Network configuration
+    networks:
+      - {{ docker_network_name }}
+    
+    # Restart policy
+    restart: unless-stopped
+    
+    # Mount Ansible project directory (read-only access)
+    volumes:
+      - {{ base_directory }}:/ansible:ro
+
+# Network definition
+networks:
+  {{ docker_network_name }}:
+    external: true

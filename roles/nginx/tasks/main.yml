@@ -1,0 +1,91 @@
+---
+# Nginx Role - Tasks
+# Purpose: Install and configure Nginx as a reverse proxy
+# This allows accessing all services through a single entry point
+
+# Task 1: Install Nginx
+# Why: Nginx will proxy requests to Docker containers
+- name: Install Nginx
+  apt:
+    name: nginx
+    state: present
+    update_cache: yes
+  become: yes
+  notify: Restart Nginx
+  tags:
+    - nginx
+    - packages
+
+# Task 2: Ensure Nginx configuration directory exists
+# Why: Custom proxy configs will be stored here
+- name: Ensure Nginx conf.d directory exists
+  file:
+    path: "{{ nginx_config_dir }}"
+    state: directory
+    mode: '0755'
+  become: yes
+  tags:
+    - nginx
+    - config
+
+# Task 3: Deploy Keycloak reverse proxy config
+# Why: Routes /auth requests to Keycloak container
+- name: Configure Nginx reverse proxy for Keycloak
+  template:
+    src: keycloak.conf.j2
+    dest: "{{ nginx_config_dir }}/keycloak.conf"
+    mode: '0644'
+  become: yes
+  notify: Reload Nginx
+  tags:
+    - nginx
+    - config
+    - keycloak
+
+# Task 4: Deploy Grafana reverse proxy config
+# Why: Routes /grafana requests to Grafana container
+- name: Configure Nginx reverse proxy for Grafana
+  template:
+    src: grafana.conf.j2
+    dest: "{{ nginx_config_dir }}/grafana.conf"
+    mode: '0644'
+  become: yes
+  notify: Reload Nginx
+  tags:
+    - nginx
+    - config
+    - grafana
+
+# Task 5: Remove default Nginx site
+# Why: Prevents conflicts with our custom configurations
+- name: Remove default Nginx site
+  file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  become: yes
+  notify: Reload Nginx
+  tags:
+    - nginx
+    - config
+
+# Task 6: Ensure Nginx is running and enabled
+# Why: Nginx must be active to proxy requests
+- name: Ensure Nginx service is started and enabled
+  systemd:
+    name: nginx
+    state: started
+    enabled: yes
+  become: yes
+  tags:
+    - nginx
+    - service
+
+# Task 7: Test Nginx configuration
+# Why: Validates config syntax before applying changes
+- name: Test Nginx configuration
+  command: nginx -t
+  become: yes
+  changed_when: false
+  tags:
+    - nginx
+    - verify

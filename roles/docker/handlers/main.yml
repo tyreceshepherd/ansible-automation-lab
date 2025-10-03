@@ -1,0 +1,14 @@
+---
+# Docker Role - Handlers
+# Purpose: Define actions that are triggered by tasks (e.g., restart services)
+# Handlers only run once at the end of a play, even if notified multiple times
+
+# Handler: Restart Docker service
+# Triggered by: Docker package installation/updates
+# Why: Ensures new Docker version is loaded into memory
+- name: Restart Docker
+  systemd:
+    name: docker
+    state: restarted
+    daemon_reload: yes
+  become: yes

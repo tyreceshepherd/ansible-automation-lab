@@ -1,0 +1,95 @@
+---
+# Main Site Playbook - Master Orchestration File
+# Purpose: Execute all infrastructure and application deployments
+# This is the primary entry point for deploying the entire stack
+#
+# Usage: ansible-playbook site.yml
+#
+# What this does:
+# 1. Prepares the system (common prerequisites)
+# 2. Installs Docker
+# 3. Installs and configures Nginx reverse proxy
+# 4. Deploys Keycloak container
+# 5. Deploys Grafana container
+# 6. Deploys Semaphore container with MySQL
+
+- name: Deploy Complete Ansible Automation Lab
+  hosts: local
+  become: yes
+  gather_facts: yes
+  
+  # Pre-tasks run before any roles
+  pre_tasks:
+    - name: Display deployment information
+      debug:
+        msg:
+          - "=========================================="
+          - "Starting Ansible Automation Lab Deployment"
+          - "=========================================="
+          - "Target Host: {{ ansible_hostname }}"
+          - "Project Directory: {{ base_directory }}"
+          - "Docker Network: {{ docker_network_name }}"
+          - ""
+          - "Services to be deployed:"
+          - "  - Nginx (Reverse Proxy)"
+          - "  - Keycloak (Identity Management)"
+          - "  - Grafana (Monitoring & Visualization)"
+          - "  - Semaphore (Ansible Web UI)"
+          - "=========================================="
+      tags: always
+
+  # Roles executed in order
+  roles:
+    # Phase 1: Infrastructure Setup
+    - role: common
+      tags: 
+        - infrastructure
+        - common
+    
+    - role: docker
+      tags:
+        - infrastructure
+        - docker
+    
+    - role: nginx
+      tags:
+        - infrastructure
+        - nginx
+    
+    # Phase 2: Application Deployment
+    - role: keycloak
+      tags:
+        - applications
+        - keycloak
+    
+    - role: grafana
+      tags:
+        - applications
+        - grafana
+    
+    - role: semaphore
+      tags:
+        - applications
+        - semaphore
+
+  # Post-tasks run after all roles complete
+  post_tasks:
+    - name: Display completion summary
+      debug:
+        msg:
+          - "=========================================="
+          - "Deployment Complete!"
+          - "=========================================="
+          - ""
+          - "Access your services:"
+          - "  Keycloak:  http://localhost/auth"
+          - "             http://localhost:{{ keycloak_exposed_port }}"
+          - "  Grafana:   http://localhost/grafana"
+          - "             http://localhost:{{ grafana_exposed_port }}"
+          - "  Semaphore: http://localhost:{{ semaphore_exposed_port }}"
+          - ""
+          - "Default credentials (CHANGE IN PRODUCTION!):"
+          - "  All services - admin / admin123"
+          - ""
+          - "=========================================="
+      tags: always

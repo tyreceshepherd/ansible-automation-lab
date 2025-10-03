@@ -1,0 +1,21 @@
+---
+# Nginx Role - Handlers
+# Purpose: Define actions triggered by configuration changes
+
+# Handler: Restart Nginx completely
+# Triggered by: Package installation
+# Why: New Nginx version needs full restart
+- name: Restart Nginx
+  systemd:
+    name: nginx
+    state: restarted
+  become: yes
+
+# Handler: Reload Nginx configuration
+# Triggered by: Configuration file changes
+# Why: Reload is faster than restart and doesn't drop connections
+- name: Reload Nginx
+  systemd:
+    name: nginx
+    state: reloaded
+  become: yes

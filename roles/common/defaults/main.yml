@@ -1,0 +1,26 @@
+---
+# Common Role - Default Variables
+# Purpose: Define default values for the common role
+# These can be overridden in group_vars/all.yml or host_vars
+
+# System packages that should be present on all hosts
+# These are the minimum requirements for Docker and Ansible operations
+common_packages:
+  - apt-transport-https
+  - ca-certificates
+  - curl
+  - gnupg
+  - lsb-release
+  - software-properties-common
+  - python3
+  - python3-pip
+  - git
+
+# Python packages required for Ansible Docker modules
+python_packages:
+  - docker
+  - docker-compose
+
+# APT cache validity time (in seconds)
+# 3600 = 1 hour - prevents unnecessary cache updates
+apt_cache_valid_time: 3600

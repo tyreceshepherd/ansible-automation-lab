@@ -1,0 +1,16 @@
+---
+# Nginx Role - Default Variables
+# Purpose: Define default values for Nginx configuration
+
+# Nginx ports
+nginx_http_port: 80
+nginx_https_port: 443
+
+# Nginx configuration directory
+nginx_config_dir: "/etc/nginx/conf.d"
+
+# Server name (hostname or domain)
+nginx_server_name: "localhost"
+
+# Service name
+nginx_service_name: "nginx"

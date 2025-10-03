@@ -1,0 +1,80 @@
+---
+# Group Variables - Applied to ALL hosts
+# These variables control how services are configured and deployed
+# Users can modify these values without touching the playbooks
+
+# ============================================
+# GENERAL SETTINGS
+# ============================================
+project_name: "ansible-automation-lab"
+project_owner: "{{ ansible_user_id }}"  # Automatically uses your username
+base_directory: "/opt/{{ project_name }}"  # Where Docker Compose files will live
+
+# ============================================
+# DOCKER SETTINGS
+# ============================================
+docker_compose_version: "2.23.0"
+docker_network_name: "automation_network"  # All containers will share this network
+
+# ============================================
+# NGINX REVERSE PROXY SETTINGS
+# ============================================
+nginx_http_port: 80
+nginx_https_port: 443
+nginx_config_dir: "/etc/nginx/conf.d"
+
+# Domain/hostname for local access (you can use localhost or 127.0.0.1)
+nginx_server_name: "localhost"
+
+# ============================================
+# KEYCLOAK SETTINGS (Identity & Access Management)
+# ============================================
+keycloak_version: "23.0"
+keycloak_http_port: 8080  # Internal container port
+keycloak_exposed_port: 8080  # Port exposed to host (change if conflict)
+keycloak_admin_user: "admin"
+keycloak_admin_password: "admin123"  # CHANGE THIS IN PRODUCTION!
+keycloak_db_vendor: "dev-file"  # Use file-based DB for development
+
+# Nginx proxy path for Keycloak
+keycloak_proxy_path: "/auth"
+
+# ============================================
+# GRAFANA SETTINGS (Monitoring & Visualization)
+# ============================================
+grafana_version: "10.2.2"
+grafana_http_port: 3000  # Internal container port
+grafana_exposed_port: 3000  # Port exposed to host
+grafana_admin_user: "admin"
+grafana_admin_password: "admin123"  # CHANGE THIS IN PRODUCTION!
+
+# Nginx proxy path for Grafana
+grafana_proxy_path: "/grafana"
+
+# ============================================
+# SEMAPHORE SETTINGS (Ansible Web UI)
+# ============================================
+semaphore_version: "latest"
+semaphore_http_port: 3001  # Internal container port
+semaphore_exposed_port: 3001  # Port exposed to host
+semaphore_admin_user: "admin"
+semaphore_admin_password: "admin123"  # CHANGE THIS IN PRODUCTION!
+semaphore_admin_email: "admin@localhost"
+
+# Semaphore database settings (uses MySQL)
+semaphore_db_dialect: "mysql"
+semaphore_db_host: "semaphore-db"
+semaphore_db_port: 3306
+semaphore_db_name: "semaphore"
+semaphore_db_user: "semaphore"
+semaphore_db_password: "semaphore123"  # CHANGE THIS IN PRODUCTION!
+
+# ============================================
+# FUTURE EXPANSION - SIEM STACK (Wazuh + OpenSearch)
+# ============================================
+# Uncomment and configure when ready to add SIEM capabilities
+# wazuh_version: "4.7.0"
+# opensearch_version: "2.11.0"
+# wazuh_manager_port: 1514
+# opensearch_port: 9200
+# kibana_port: 5601

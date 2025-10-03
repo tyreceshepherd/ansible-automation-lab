@@ -1,0 +1,17 @@
+---
+# Grafana Role - Default Variables
+# Purpose: Define default values for Grafana deployment
+
+# Grafana version
+grafana_version: "10.2.2"
+
+# Grafana ports
+grafana_http_port: 3000
+grafana_exposed_port: 3000
+
+# Grafana admin credentials
+grafana_admin_user: "admin"
+grafana_admin_password: "admin123"
+
+# Nginx proxy path
+grafana_proxy_path: "/grafana"

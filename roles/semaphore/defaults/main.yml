@@ -1,0 +1,23 @@
+---
+# Semaphore Role - Default Variables
+# Purpose: Define default values for Semaphore deployment
+
+# Semaphore version
+semaphore_version: "latest"
+
+# Semaphore ports
+semaphore_http_port: 3001
+semaphore_exposed_port: 3001
+
+# Semaphore admin credentials
+semaphore_admin_user: "admin"
+semaphore_admin_password: "admin123"
+semaphore_admin_email: "admin@localhost"
+
+# Database settings
+semaphore_db_dialect: "mysql"
+semaphore_db_host: "semaphore-db"
+semaphore_db_port: 3306
+semaphore_db_name: "semaphore"
+semaphore_db_user: "semaphore"
+semaphore_db_password: "semaphore123"

@@ -1,0 +1,90 @@
+---
+# Health Check Playbook
+# Purpose: Verify all services are running and accessible
+# This playbook checks the status of all deployed services
+#
+# Usage: ansible-playbook playbooks/healthcheck.yml
+
+- name: Health Check All Services
+  hosts: local
+  become: yes
+  gather_facts: yes
+  
+  tasks:
+    - name: Check Docker service status
+      systemd:
+        name: docker
+      register: docker_status
+      tags: docker
+    
+    - name: Check Nginx service status
+      systemd:
+        name: nginx
+      register: nginx_status
+      tags: nginx
+    
+    - name: Check Keycloak container status
+      command: docker ps --filter "name=keycloak" --format "{{ '{{' }}.Status{{ '}}' }}"
+      register: keycloak_status
+      changed_when: false
+      ignore_errors: yes
+      tags: keycloak
+    
+    - name: Check Grafana container status
+      command: docker ps --filter "name=grafana" --format "{{ '{{' }}.Status{{ '}}' }}"
+      register: grafana_status
+      changed_when: false
+      ignore_errors: yes
+      tags: grafana
+    
+    - name: Check Semaphore container status
+      command: docker ps --filter "name=semaphore" --format "{{ '{{' }}.Status{{ '}}' }}"
+      register: semaphore_status
+      changed_when: false
+      ignore_errors: yes
+      tags: semaphore
+    
+    - name: Test Keycloak endpoint
+      uri:
+        url: "http://localhost:{{ keycloak_exposed_port }}/health/ready"
+        status_code: 200
+      register: keycloak_health
+      ignore_errors: yes
+      tags: keycloak
+    
+    - name: Test Grafana endpoint
+      uri:
+        url: "http://localhost:{{ grafana_exposed_port }}/api/health"
+        status_code: 200
+      register: grafana_health
+      ignore_errors: yes
+      tags: grafana
+    
+    - name: Test Semaphore endpoint
+      uri:
+        url: "http://localhost:{{ semaphore_exposed_port }}/api/ping"
+        status_code: 200
+      register: semaphore_health
+      ignore_errors: yes
+      tags: semaphore
+    
+    - name: Display health check results
+      debug:
+        msg:
+          - "=========================================="
+          - "Health Check Results"
+          - "=========================================="
+          - "Docker Service: {{ 'Running' if docker_status.status.ActiveState == 'active' else 'Not Running' }}"
+          - "Nginx Service: {{ 'Running' if nginx_status.status.ActiveState == 'active' else 'Not Running' }}"
+          - ""
+          - "Container Status:"
+          - "  Keycloak: {{ keycloak_status.stdout if keycloak_status.rc == 0 else 'Not Found' }}"
+          - "  Grafana: {{ grafana_status.stdout if grafana_status.rc == 0 else 'Not Found' }}"
+          - "  Semaphore: {{ semaphore_status.stdout if semaphore_status.rc == 0 else 'Not Found' }}"
+          - ""
+          - "Endpoint Health:"
+          - "  Keycloak: {{ 'Healthy' if keycloak_health.status == 200 else 'Unhealthy' }}"
+          - "  Grafana: {{ 'Healthy' if grafana_health.status == 200 else 'Unhealthy' }}"
+          - "  Semaphore: {{ 'Healthy' if semaphore_health.status == 200 else 'Unhealthy' }}"
+          - "=========================================="
+      tags: always

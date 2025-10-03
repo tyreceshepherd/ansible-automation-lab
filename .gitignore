@@ -1,0 +1,38 @@
+# Ansible specific
+*.retry
+.ansible/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+
+# Secrets and sensitive data (NEVER commit these!)
+*secret*
+*password*
+*token*
+*.pem
+*.key
+group_vars/*/vault.yml
+host_vars/*/vault.yml
+
+# IDE specific
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS specific
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
